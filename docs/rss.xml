@@ -1,5 +1,36 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0"><channel><title>MJ</title><link>https://faabbi.github.io</link><description>人生这么长，不一直学怎么行呢？</description><copyright>MJ</copyright><docs>http://www.rssboard.org/rss-specification</docs><generator>python-feedgen</generator><image><url>https://avatars.githubusercontent.com/u/99706997?v=4</url><title>avatar</title><link>https://faabbi.github.io</link></image><lastBuildDate>Thu, 03 Dec 2026 02:56:41 +0000</lastBuildDate><managingEditor>MJ</managingEditor><ttl>60</ttl><webMaster>MJ</webMaster><item><title>XIYI2-MJ</title><link>https://faabbi.github.io/post/XIYI2-MJ.html</link><description>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0"><channel><title>MJ</title><link>https://faabbi.github.io</link><description>人生这么长，不一直学怎么行呢？</description><copyright>MJ</copyright><docs>http://www.rssboard.org/rss-specification</docs><generator>python-feedgen</generator><image><url>https://avatars.githubusercontent.com/u/99706997?v=4</url><title>avatar</title><link>https://faabbi.github.io</link></image><lastBuildDate>Wed, 09 Dec 2026 06:25:14 +0000</lastBuildDate><managingEditor>MJ</managingEditor><ttl>60</ttl><webMaster>MJ</webMaster><item><title>Cloudnet</title><link>https://faabbi.github.io/post/Cloudnet.html</link><description>
+第一次打云内网，打的很丑陋，刚开始网络环境很绕，第一次画拓补图，最绕的部分类似这样吧，主要我的攻击路径也比较逆天，从一个宿主一个容器直接打到另一个宿主的一个pod里
+
+![358b581e5d47ec85f1498aa61b89107c.png](https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@6f33bd336a233f88c96b3f900ce09422c621ea1a/images/cloudnet/358b581e5d47ec85f1498aa61b89107c.png)
+# 外网
+
+有两个web端口，后续补了一次全端口扫也仅此而已了，80是个死页面
+
+```bash
+root@VM-8-5-ubuntu:~# fscan -h 39.101.137.37
+
+   ___                              _
+  / _ \     ___  ___ _ __ __ _  ___| | __
+ / /_\/____/ __|/ __| '__/ _` |/ __| |/ /
+/ /_\\_____\__ \ (__| | | (_| | (__|   &lt;
+\____/     |___/\___|_|  \__,_|\___|_|\_\
+                     fscan version: 1.8.4
+start infoscan
+39.101.137.37:80 open
+39.101.137.37:22 open
+39.101.137.37:8080 open
+[*] alive ports len is: 3
+start vulscan
+[*] WebTitle http://39.101.137.37      code:200 len:12592  title:广城市人民医院
+[*] WebTitle http://39.101.137.37:8080 code:200 len:282    title:None
+```
+
+入口是个O2OA，网页源码清一色的9.1.2，大概率就是版本了
+
+![Pasted image 20261209080448.png](https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@d3b6d6d8182f88ab2b6c1d12c77f735b1c674563/images/cloudnet/Pasted%20image%2020261209080448.png)
+
+漏洞信息有个前台RCE和后台RCE https://xz.aliyun.com/news/17047   登录凭据默认是xadmin/o2oa@2022，我是通过后台RCE打进去的，默认凭据就能登上，接下来按漏洞利用方式打即可，但是保存人员信息时候会返回超过最大长度无法保存，ai说是`$pwd` 函数内部没有 `return` 字符串；`extension.password` 也以 `exec(a);` 结束，同样没有返回字符串。</description><guid isPermaLink="true">https://faabbi.github.io/post/Cloudnet.html</guid><pubDate>Wed, 09 Dec 2026 06:24:24 +0000</pubDate></item><item><title>XIYI2-MJ</title><link>https://faabbi.github.io/post/XIYI2-MJ.html</link><description>
 
 **为了压缩体积，基本上能没装的都没装，AD做的也很简陋**
 

